@@ -367,7 +367,7 @@ Jogada tabuleiro_jogar_cpu(Tabuleiro* tab, size_t jg, Erro* err) {
     for (size_t j = 0; j < tab->tamanho; j++) {
       EspacoTabuleiro* e = &tab->espacos[i][j];
       if (e->tamanho > 0 && e->podeJogarPara != 0 && pilha_topo(e->pilha, err).indice == jg) {
-	if (e->tamanho > tamanho_max) {
+	if (e->tamanho > tamanho_max && (tamanho_max == 0 || (rand() % 100) >= 75)) {
 	  tamanho_xy = 1;
 	  XY[0] = e->coord;
 	  tamanho_max = e->tamanho;
