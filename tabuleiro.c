@@ -287,10 +287,10 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
     for (size_t n = 0; n < 8; n++) {
       Dir p = DIRECAO[n];
       EspacoTabuleiro* test = tabuleiro_espaco_na_direcao(tab, orig->coord, p);
-      if (test != nullptr && test->tamanho > 0) {
-        size_t jogadorTest = pilha_topo(test->pilha, err).indice;
+      if (test != nullptr) {
 	Dir q = DIRECAO_INVERSA[n];
 	if ((test->podeJogarPara & q) != 0) {
+          size_t jogadorTest = pilha_topo(test->pilha, err).indice;
 	  test->podeJogarPara -= q;
 	  jogadasRemovidas[jogadorTest] += 1;
 	}
