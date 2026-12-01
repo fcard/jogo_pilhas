@@ -3,6 +3,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <ctype.h>
+
+#ifndef DIRECAO_NUMPAD
+#define DIRECAO_NUMPAD 1
+#endif
+
 
 #if defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__)
 #  include <windows.h>
@@ -18,12 +24,14 @@ static void flush_stdin_uncond() {
   while ((c = getchar()) != '\n' && c != EOF) { }
 }
 
+#if DIRECAO_NUMPAD == 0
 static void flush_stdin(bool* p) {
   if (*p) {
     flush_stdin_uncond();
     *p = false;
   }
 }
+#endif
 
 static size_t ler_inteiro(const char* desc, size_t min, size_t max) {
   size_t r;
@@ -41,9 +49,14 @@ static size_t ler_inteiro(const char* desc, size_t min, size_t max) {
 }
 
 static Coordenadas ler_coordenadas(const char* desc, size_t min, size_t max, size_t* linhasPuladas) {
+  char cy;
   size_t rx, ry;
   printf("%s; Digite coordenadas :> ", desc);
-  int n = scanf(" %zu %zu", &rx, &ry);
+  int n = scanf(" %c %zu", &cy, &rx);
+  cy = toupper(cy);
+  if (cy >= 'A') {
+    ry = cy - 'A';
+  }
   if (n == 2 && (rx >= min && rx <= max) && (ry >= min && ry <= max)) {
     return COORD(rx,ry);
   } else {
@@ -54,17 +67,23 @@ static Coordenadas ler_coordenadas(const char* desc, size_t min, size_t max, siz
   }
 }
 
+#if DIRECAO_NUMPAD == 0
 static bool endOfStr(char p) {
   return p == '\0' || p == '\n';
 }
+#endif
 
 static Dir ler_direcao(const char* desc, size_t* linhasPuladas, bool* p) {
+#if DIRECAO_NUMPAD == 0
   char d[4];
   printf("%s; Digite uma direcao :> ", desc);
 
   flush_stdin(p);
   fgets(d, 3, stdin);
   *p = d[0] != '\n' && d[1] != '\n' && d[2] != '\n' && d[3] != '\n';
+
+  d[0] = toupper(d[0]);
+  d[1] = toupper(d[1]);
 
   #define FLUSH_AND_RETURN(X) flush_stdin(p); return X
 
@@ -89,7 +108,23 @@ static Dir ler_direcao(const char* desc, size_t* linhasPuladas, bool* p) {
   } else if ((d[0] == 'W' || d[0] == 'O') && endOfStr(d[1])) {
     FLUSH_AND_RETURN(Dir_Oeste);
   }
+#else
+  size_t r = ler_inteiro(desc, 1, 9);
+  switch (r) {
+    case 1: return Dir_Sudoeste;
+    case 2: return Dir_Sul;
+    case 3: return Dir_Sudeste;
+    case 4: return Dir_Oeste;
+    case 6: return Dir_Leste;
+    case 7: return Dir_Noroeste;
+    case 8: return Dir_Norte;
+    case 9: return Dir_Nordeste;
+  }
+#endif
 
+#if DIRECAO_NUMPAD != 0
+  flush_stdin_uncond();
+#endif
   *linhasPuladas += 2;
   printf("Valor invalido!\n\n");
   return ler_direcao(desc, linhasPuladas, p);
@@ -134,7 +169,7 @@ int main() {
 	printf("]\n");
 	if (jogadoresCPU[jg]) {
           VALIDAR(err, Jogada jogadaCPU = tabuleiro_jogar_cpu(tab, jg, &err));
-	  printf("Jogada: %zu %zu; ", jogadaCPU.coord.x, jogadaCPU.coord.y);
+	  printf("Jogada: %c%zu; ", (char)jogadaCPU.coord.y + 'A', jogadaCPU.coord.x);
 	  switch (jogadaCPU.dir) {
 	    case Dir_Sul:   printf("S\n"); break;
 	    case Dir_Norte: printf("N\n"); break;
@@ -189,22 +224,35 @@ int main() {
   printf("\n\n");
 
   VALIDAR(err, Pilha* vencedores = pilha_criar(&err));
-  size_t pontuacao;
-  size_t pontuacaoVencedor = 0;
+  size_t tamanhos[5] = {0,0,0,0,0};
+  size_t tamanho_max = 0;
 
   VALIDAR(err, Pilha** resultado = tabuleiro_finalizar_resultado(tab, &err));
   for (size_t jg = 0; jg < numJogadores; jg++) {
-    VALIDAR(err, pontuacao = pilha_tamanho(resultado[jg], &err));
-    VALIDAR(err, pilha_imprimir(resultado[jg], " ", &err));
-    printf(": %zu\n", pontuacao);
-    if (pontuacao > pontuacaoVencedor) {
-      pontuacaoVencedor = pontuacao;
+    VALIDAR(err, tamanhos[jg] = pilha_tamanho(resultado[jg], &err));
+    if (tamanhos[jg] > tamanho_max) {
+      tamanho_max = tamanhos[jg];
       VALIDAR(err, pilha_limpar(vencedores, &err));
       VALIDAR(err, pilha_inserir(vencedores, pilha_topo(resultado[jg], &err), &err));
-    } else if (pontuacao > 0 && pontuacao == pontuacaoVencedor) {
+    } else if (tamanhos[jg] == tamanho_max) {
       VALIDAR(err, pilha_inserir(vencedores, pilha_topo(resultado[jg], &err), &err));
     }
   }
+
+  for (size_t i = tamanho_max; i > 0; i--) {
+    for (size_t jg = 0; jg < numJogadores; jg++) {
+      printf("  ");
+      if (tamanhos[jg] >= i) {
+        auto cor = VALIDAR(err, pilha_topo(resultado[jg], &err));
+        VALIDAR(err, pilha_desempilhar(resultado[jg], &err));
+        imprimir_com_cor_de_fundo("  ", cor.cor);
+      } else {
+	printf("  ");
+      }
+    }
+    printf("\n");
+  }
+  printf("\n");
   if (pilha_tamanho(vencedores, &err) == 1) {
     printf("Vencedor: [");
   } else {

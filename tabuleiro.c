@@ -182,7 +182,7 @@ void tabuleiro_mostrar(Tabuleiro* tab, Erro* err) {
   }
   printf("  |\n");
   for (size_t i = 0; i < tab->tamanho; i++) {
-    printf(" %zu |  ", i);
+    printf(" %c |  ", (char)i + 'A');
     for (size_t j = 0; j < tab->tamanho; j++) {
       size_t tamanho = tab->espacos[i][j].tamanho;
       if (tamanho == 0) {
@@ -278,7 +278,7 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
     jogadasRemovidas[jogador] += TAMANHO_DIRECAO[orig->podeJogarPara];
     jogadasRemovidas[jogadorDest] += TAMANHO_DIRECAO[dest->podeJogarPara];
 
-    dest->tamanho = orig->tamanho * 2;
+    dest->tamanho += orig->tamanho;
     dest->podeJogarPara = 0;
 
     orig->tamanho = 0;
@@ -303,7 +303,14 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
       if (test != nullptr && test->tamanho > 0) {
         size_t jogadorTest = pilha_topo(test->pilha, err).indice;
 	Dir q = DIRECAO_INVERSA[n];
-	if (test->tamanho == dest->tamanho) {
+	if (dest->tamanho > test->tamanho) {
+	  if ((test->podeJogarPara & q) != 0) {
+	    test->podeJogarPara -= q;
+	    jogadasRemovidas[jogadorTest] += 1;
+	  }
+	  jogadasNovas[jogador] += 1;
+          dest->podeJogarPara = dest->podeJogarPara | p;
+	} else if (dest->tamanho == test->tamanho) {
 	  if ((test->podeJogarPara & q) == 0) {
 	    jogadasNovas[jogadorTest] += 1;
 	  }

@@ -67,6 +67,18 @@ CorComIndice pilha_topo(Pilha* pilha, Erro* err) {
   }
 }
 
+void pilha_desempilhar(Pilha* pilha, Erro* err) {
+  if (pilha == nullptr) {
+    *err = Erro_PilhaNula;
+  } else if (*pilha == nullptr) {
+    *err = Erro_PilhaVazia;
+  } else {
+    Pilha aux = *pilha;
+    *pilha = (*pilha)->proximo;
+    free(aux);
+  }
+}
+
 size_t pilha_tamanho(Pilha* pilha, Erro* err) {
   if (pilha == nullptr) {
     *err = Erro_PilhaNula;

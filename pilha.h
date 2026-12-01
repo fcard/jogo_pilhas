@@ -13,6 +13,7 @@ bool pilha_vazia(Pilha*);
 void pilha_inserir(Pilha*, CorComIndice, Erro*);
 void pilha_unir(Pilha*, Pilha*, Erro*);
 CorComIndice pilha_topo(Pilha*, Erro*);
+void pilha_desempilhar(Pilha*, Erro*);
 size_t pilha_tamanho(Pilha*, Erro*);
 void pilha_destruir(Pilha*, Erro*);
 void pilha_limpar(Pilha*, Erro*);
