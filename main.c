@@ -252,7 +252,12 @@ int main() {
     }
     printf("\n");
   }
-  printf("\n");
+  for (size_t jg = 0; jg < numJogadores; jg++) {
+    printf("  ");
+    printf("%2zu", tamanhos[jg]);
+  }
+  printf("\n\n");
+
   if (pilha_tamanho(vencedores, &err) == 1) {
     printf("Vencedor: [");
   } else {
