@@ -171,14 +171,14 @@ int main() {
           VALIDAR(err, Jogada jogadaCPU = tabuleiro_jogar_cpu(tab, jg, &err));
 	  printf("Jogada: %c%zu; ", (char)jogadaCPU.coord.y + 'A', jogadaCPU.coord.x);
 	  switch (jogadaCPU.dir) {
-	    case Dir_Sul:   printf("S\n"); break;
-	    case Dir_Norte: printf("N\n"); break;
-	    case Dir_Leste: printf("E\n"); break;
-	    case Dir_Oeste: printf("W\n"); break;
-	    case Dir_Nordeste: printf("NE\n"); break;
-	    case Dir_Noroeste: printf("NW\n"); break;
-	    case Dir_Sudeste:  printf("SE\n"); break;
-	    case Dir_Sudoeste: printf("SW\n"); break;
+	    case Dir_Sul:   printf("S(2)\n"); break;
+	    case Dir_Norte: printf("N(8)\n"); break;
+	    case Dir_Leste: printf("E(6)\n"); break;
+	    case Dir_Oeste: printf("W(4)\n"); break;
+	    case Dir_Nordeste: printf("NE(9)\n"); break;
+	    case Dir_Noroeste: printf("NW(7)\n"); break;
+	    case Dir_Sudeste:  printf("SE(3)\n"); break;
+	    case Dir_Sudoeste: printf("SW(1)\n"); break;
 	  }
 	  VALIDAR(err, tabuleiro_mover(tab, jogadaCPU.coord, jogadaCPU.dir, &err));
 	  sleep(CPU_ESPERA);
