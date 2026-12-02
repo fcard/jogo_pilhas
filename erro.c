@@ -5,6 +5,7 @@
 void imprimir_erro(Erro erro) {
   char* msg;
   switch (erro) {
+    case Successo: return;
     case Erro_FaltaDeMemoria: msg = "Memoria insuficiente."; break;
     case Erro_PilhaVazia: msg = "Pilha vazia."; break;
     case Erro_PilhaNula: msg = "Pilha nula."; break;

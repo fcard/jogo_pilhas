@@ -26,6 +26,8 @@ static void imprimir_para_arquivo_com_cor(FILE* file, const char* s, Cor cor) {
     case Cor_Azul:     c = WIN_COLOR_BLUE; break;
     case Cor_Amarelo:  c = WIN_COLOR_YELLOW; break;
     case Cor_Roxo:     c = WIN_COLOR_MAGENTA; break;
+    case Cor_Nada:     return;
+    case Cor_Erro:     return;
   }
   SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
   fprintf(file, "%s", s);
@@ -40,6 +42,8 @@ static void imprimir_para_arquivo_com_cor_de_fundo(FILE* file, const char* s, Co
     case Cor_Azul:     c = WIN_COLOR_BG_BLUE; break;
     case Cor_Amarelo:  c = WIN_COLOR_BG_YELLOW; break;
     case Cor_Roxo:     c = WIN_COLOR_BG_MAGENTA; break;
+    case Cor_Nada:     return;
+    case Cor_Erro:     return;
   }
   SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
   fprintf(file, "%s", s);
@@ -69,6 +73,8 @@ static void imprimir_para_arquivo_com_cor(FILE* file, const char* s, Cor cor) {
     case Cor_Azul:     c = ANSI_COLOR_BLUE; break;
     case Cor_Amarelo:  c = ANSI_COLOR_YELLOW; break;
     case Cor_Roxo:     c = ANSI_COLOR_MAGENTA; break;
+    case Cor_Nada:     return;
+    case Cor_Erro:     return;
   }
   fprintf(file, "%s%s%s", c, s, ANSI_COLOR_RESET);
 }
@@ -81,6 +87,8 @@ static void imprimir_para_arquivo_com_cor_de_fundo(FILE* file, const char* s, Co
     case Cor_Azul:     c = ANSI_COLOR_BG_BLUE; break;
     case Cor_Amarelo:  c = ANSI_COLOR_BG_YELLOW; break;
     case Cor_Roxo:     c = ANSI_COLOR_BG_MAGENTA; break;
+    case Cor_Nada:     return;
+    case Cor_Erro:     return;
   }
   fprintf(file, "%s%s%s", c, s, ANSI_COLOR_RESET);
 }
