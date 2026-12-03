@@ -7,11 +7,13 @@ struct jogador {
   Cor cor;
   bool** espacosOcupados;
   size_t numJogadas;
+  size_t numJogadasCorDiff;
 };
 
 struct espacoTabuleiro {
   Coordenadas coord;
   Dir podeJogarPara;
+  Dir jogadasCorDiff;
   Pilha* pilha;
   size_t tamanho;
 };
@@ -128,12 +130,15 @@ Tabuleiro* tabuleiro_criar(size_t tamanho, size_t numJogadores, Erro* err) {
 	if (e->pilha == nullptr) {
 	  return nullptr;
 	}
-	if (cs[i][j].cor != Cor_Nada) {
+	auto cor = cs[i][j];
+	if (cor.cor != Cor_Nada) {
 	  e->tamanho = 1;
-	  pilha_inserir(e->pilha, cs[i][j], err);
+	  pilha_inserir(e->pilha, cor, err);
 
 	  Dir* p = &e->podeJogarPara;
+	  Dir* q = &e->jogadasCorDiff;
           *p = 0;
+          *q = 0;
 	  atualizarJogada(p, Dir_Norte, i > 0 && cs[i-1][j].cor != Cor_Nada);
 	  atualizarJogada(p, Dir_Sul,   i < tamanho-1 && cs[i+1][j].cor != Cor_Nada);
 	  atualizarJogada(p, Dir_Oeste, j > 0 && cs[i][j-1].cor != Cor_Nada);
@@ -142,6 +147,15 @@ Tabuleiro* tabuleiro_criar(size_t tamanho, size_t numJogadores, Erro* err) {
 	  atualizarJogada(p, Dir_Noroeste, i > 0 && j > 0 && cs[i-1][j-1].cor != Cor_Nada);
 	  atualizarJogada(p, Dir_Sudeste,  i < tamanho-1 && j < tamanho-1 && cs[i+1][j+1].cor != Cor_Nada);
 	  atualizarJogada(p, Dir_Sudoeste, i < tamanho-1 && j > 0 && cs[i+1][j-1].cor != Cor_Nada);
+
+	  atualizarJogada(q, Dir_Norte, (*p & Dir_Norte) != 0 && cs[i-1][j].cor != cor.cor);
+	  atualizarJogada(q, Dir_Sul,   (*p & Dir_Sul)   != 0 && cs[i+1][j].cor != cor.cor);
+	  atualizarJogada(q, Dir_Oeste, (*p & Dir_Oeste) != 0 && cs[i][j-1].cor != cor.cor);
+	  atualizarJogada(q, Dir_Leste, (*p & Dir_Leste) != 0 && cs[i][j+1].cor != cor.cor);
+	  atualizarJogada(q, Dir_Nordeste, (*p & Dir_Nordeste) != 0 && cs[i-1][j+1].cor != cor.cor);
+	  atualizarJogada(q, Dir_Noroeste, (*p & Dir_Noroeste) != 0 && cs[i-1][j-1].cor != cor.cor);
+	  atualizarJogada(q, Dir_Sudeste,  (*p & Dir_Sudeste)  != 0 && cs[i+1][j+1].cor != cor.cor);
+	  atualizarJogada(q, Dir_Sudoeste, (*p & Dir_Sudoeste) != 0 && cs[i+1][j-1].cor != cor.cor);
 	} else { 
 	  e->tamanho = 0;
 	  e->podeJogarPara = 0;
@@ -166,6 +180,7 @@ Tabuleiro* tabuleiro_criar(size_t tamanho, size_t numJogadores, Erro* err) {
 	  jg->espacosOcupados[y][x] = cs[y][x].cor == jg->cor;
 	  if (jg->espacosOcupados[y][x]) {
 	    jg->numJogadas += TAMANHO_DIRECAO[tab->espacos[y][x].podeJogarPara];
+	    jg->numJogadasCorDiff += TAMANHO_DIRECAO[tab->espacos[y][x].jogadasCorDiff];
 	  }
         }
       }
@@ -266,23 +281,32 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
     if (*err != Successo) {
       return false;
     }
+    Cor destCor = pilha_topo(dest->pilha, err).cor;
     size_t jogador = pilha_topo(dest->pilha, err).indice;
     size_t jogadasRemovidas[NUM_MAX_JOGADORES];
     size_t jogadasNovas[NUM_MAX_JOGADORES];
+    size_t jogadasCDRemovidas[NUM_MAX_JOGADORES];
+    size_t jogadasCDNovas[NUM_MAX_JOGADORES];
 
     for (size_t jg = 0; jg < tab->numJogadores; jg++) {
       jogadasRemovidas[jg] = 0;
       jogadasNovas[jg] = 0;
+      jogadasCDRemovidas[jg] = 0;
+      jogadasCDNovas[jg] = 0;
     }
 
     jogadasRemovidas[jogador] += TAMANHO_DIRECAO[orig->podeJogarPara];
     jogadasRemovidas[jogadorDest] += TAMANHO_DIRECAO[dest->podeJogarPara];
+    jogadasCDRemovidas[jogador] += TAMANHO_DIRECAO[orig->jogadasCorDiff];
+    jogadasCDRemovidas[jogadorDest] += TAMANHO_DIRECAO[dest->jogadasCorDiff];
 
     dest->tamanho += orig->tamanho;
     dest->podeJogarPara = 0;
+    dest->jogadasCorDiff = 0;
 
     orig->tamanho = 0;
     orig->podeJogarPara = 0;
+    orig->jogadasCorDiff = 0;
 
     for (size_t n = 0; n < 8; n++) {
       Dir p = DIRECAO[n];
@@ -293,6 +317,10 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
           size_t jogadorTest = pilha_topo(test->pilha, err).indice;
 	  test->podeJogarPara -= q;
 	  jogadasRemovidas[jogadorTest] += 1;
+	  if ((test->jogadasCorDiff & q) != 0) {
+	    test->jogadasCorDiff -= q;
+	    jogadasCDRemovidas[jogadorTest] += 1;
+	  }
 	}
       }
     }
@@ -303,13 +331,22 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
       if (test != nullptr && test->tamanho > 0) {
         size_t jogadorTest = pilha_topo(test->pilha, err).indice;
 	Dir q = DIRECAO_INVERSA[n];
+        Cor testCor = pilha_topo(test->pilha, err).cor;
 	if (dest->tamanho > test->tamanho) {
 	  if ((test->podeJogarPara & q) != 0) {
 	    test->podeJogarPara -= q;
 	    jogadasRemovidas[jogadorTest] += 1;
+	    if ((test->jogadasCorDiff & q) != 0) {
+	      test->jogadasCorDiff -= q;
+	      jogadasCDRemovidas[jogadorTest] += 1;
+	    }
 	  }
 	  jogadasNovas[jogador] += 1;
           dest->podeJogarPara = dest->podeJogarPara | p;
+	  if (testCor == destCor) {
+	    jogadasCDNovas[jogador] += 1;
+            dest->jogadasCorDiff = dest->jogadasCorDiff | p;
+	  }
 	} else if (dest->tamanho == test->tamanho) {
 	  if ((test->podeJogarPara & q) == 0) {
 	    jogadasNovas[jogadorTest] += 1;
@@ -317,9 +354,30 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
 	  jogadasNovas[jogador] += 1;
           dest->podeJogarPara = dest->podeJogarPara | p;
 	  test->podeJogarPara = test->podeJogarPara | q;
-	} else if ((test->podeJogarPara & q) != 0) {
-	  test->podeJogarPara -= q;
-	  jogadasRemovidas[jogadorTest] += 1;
+	  if (destCor != testCor) {
+	    if ((test->jogadasCorDiff & q) == 0) {
+	      jogadasCDNovas[jogadorTest] += 1;
+	    }
+	    jogadasCDNovas[jogador] += 1;
+            dest->jogadasCorDiff = dest->jogadasCorDiff | p;
+	    test->jogadasCorDiff = test->jogadasCorDiff | q;
+	  } else {
+	    if ((test->jogadasCorDiff & q) == 0) {
+	      jogadasCDNovas[jogadorTest] += 1;
+	    }
+	  }
+	} else {
+          if ((test->podeJogarPara & q) == 0) {
+	     test->podeJogarPara += q;
+	     jogadasNovas[jogadorTest] += 1;
+	  }
+	  if (destCor != testCor && (test->jogadasCorDiff & q) == 0) {
+	    test->jogadasCorDiff += q;
+	    jogadasCDNovas[jogadorTest] += 1;
+	  } else if ((test->jogadasCorDiff & q) != 0) {
+	    test->jogadasCorDiff -= q;
+	    jogadasCDRemovidas[jogadorTest] += 1;
+	  }
 	}
       }
     }
@@ -327,6 +385,8 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
     for (size_t jg = 0; jg < tab->numJogadores; jg++) {
       tab->jogadores[jg].numJogadas += jogadasNovas[jg];
       tab->jogadores[jg].numJogadas -= jogadasRemovidas[jg];
+      tab->jogadores[jg].numJogadasCorDiff += jogadasCDNovas[jg];
+      tab->jogadores[jg].numJogadasCorDiff -= jogadasCDRemovidas[jg];
     }
 
     return true;
@@ -362,11 +422,13 @@ Jogada tabuleiro_jogar_cpu(Tabuleiro* tab, size_t jg, Erro* err) {
   static Coordenadas XY[100];
   size_t tamanho_xy = 0;
   size_t tamanho_max = 0;
+  bool jogar_para_mesma_cor = tab->jogadores[jg].numJogadasCorDiff == 0;
 
   for (size_t i = 0; i < tab->tamanho; i++) {
     for (size_t j = 0; j < tab->tamanho; j++) {
       EspacoTabuleiro* e = &tab->espacos[i][j];
-      if (e->tamanho > 0 && e->podeJogarPara != 0 && pilha_topo(e->pilha, err).indice == jg) {
+      Dir jogadas = jogar_para_mesma_cor ? e->podeJogarPara : e->jogadasCorDiff;
+      if (e->tamanho > 0 && jogadas != 0 && pilha_topo(e->pilha, err).indice == jg) {
 	if (e->tamanho > tamanho_max && (tamanho_max == 0 || (rand() % 100) >= 75)) {
 	  tamanho_xy = 1;
 	  XY[0] = e->coord;
@@ -385,8 +447,8 @@ Jogada tabuleiro_jogar_cpu(Tabuleiro* tab, size_t jg, Erro* err) {
   EspacoTabuleiro* e = &tab->espacos[y][x];
 
   Dir dir = 1;
-  Dir aux = e->podeJogarPara;
-  size_t m = 1 + (rand() % TAMANHO_DIRECAO[e->podeJogarPara]);
+  Dir aux = jogar_para_mesma_cor ? e->podeJogarPara : e->jogadasCorDiff;
+  size_t m = 1 + (rand() % TAMANHO_DIRECAO[aux]);
   while (m > 0) {
     while ((aux & 1) == 0) {
       dir = dir << 1;
