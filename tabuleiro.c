@@ -343,7 +343,7 @@ bool tabuleiro_mover(Tabuleiro* tab, Coordenadas coord, Dir dir, Erro* err) {
 	  }
 	  jogadasNovas[jogador] += 1;
           dest->podeJogarPara = dest->podeJogarPara | p;
-	  if (testCor == destCor) {
+	  if (testCor != destCor) {
 	    jogadasCDNovas[jogador] += 1;
             dest->jogadasCorDiff = dest->jogadasCorDiff | p;
 	  }
