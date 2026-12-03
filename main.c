@@ -10,13 +10,18 @@
 #endif
 
 
+#ifndef CPU_ESPERA
+#define CPU_ESPERA 1000
+#endif
+
 #if defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__)
 #  include <windows.h>
-#  define CPU_ESPERA 1000
 #  define sleep(x) Sleep(x)
 #else
 #  include <unistd.h>
-#  define CPU_ESPERA 1
+#  define CAT(a,b) a ## b
+#  define psleep(n,x) struct timespec CAT(__ts, n) = { .tv_sec = x / 1000, .tv_nsec = 1'000'000*(x % 1000) }; nanosleep(&CAT(__ts, n), NULL)
+#  define sleep(x) psleep(__COUNTER__, x)
 #endif
 
 static void flush_stdin_uncond() {
